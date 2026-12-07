@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#2a0f45">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="Qila Fateh — a desi obstacle-course party game with 10 rounds. Put your own face on a character and try to reach the fort with only 3 chances.">
+  <title>Qila Fateh — Gali se Qile tak</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="loader" role="status" aria-label="Loading">
+  <div class="ld-box"><div class="ld-logo">Qila Fateh</div><div class="ld-bar"><i></i></div><p>Qila ke darwaze khul rahe hain…</p></div>
+</div>
+<div id="app">
+  <div id="stage">
+    <canvas id="game" aria-label="Game screen"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+
+    <!-- ===== HUD ===== -->
+    <div id="hud" class="hidden" aria-hidden="true">
+      <div class="hud-left">
+        <canvas id="hud-face" width="96" height="96"></canvas>
+        <div>
+          <div class="hud-name" id="hud-name">—</div>
+          <div class="hud-chances" id="hud-chances"></div>
+        </div>
+      </div>
+      <div class="hud-mid">
+        <div class="hud-stage" id="hud-stage">Round 1 / 5</div>
+        <div class="hud-timer" id="hud-timer">35</div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-score"><small>SCORE</small><b id="hud-score">0</b></div>
+        <div class="hud-dots" id="hud-dots"></div>
+      </div>
+    </div>
+    <div id="ticker" class="hidden"><span class="live">🎙️ LIVE</span><span id="ticker-text"></span></div>
+    <div id="hud-hint" class="hidden"></div>
+    <button id="btn-pause" class="icon-btn hidden" aria-label="Pause" title="Pause (Esc)">❚❚</button>
+
+    <!-- ===== Touch controls ===== -->
+    <div id="touch" class="hidden">
+      <div class="tleft">
+        <button class="tbtn" data-key="left" aria-label="Left">◀</button>
+        <button class="tbtn" data-key="right" aria-label="Right">▶</button>
+      </div>
+      <div class="tright">
+        <button class="tbtn" data-key="up" aria-label="Up">▲</button>
+        <button class="tbtn" data-key="down" aria-label="Down">▼</button>
+        <button class="tbtn big" data-key="walk" aria-label="Walk">WALK</button>
+        <button class="tbtn big" data-key="jump" aria-label="Jump">JUMP</button>
+        <button class="tbtn big" data-key="duck" aria-label="Duck">DUCK</button>
+      </div>
+    </div>
+
+    <!-- ===== Title ===== -->
+    <section class="screen" id="scr-title">
+      <div class="title-wrap">
+        <div class="logo">
+          <span class="badge">Gali se Qile tak</span>
+          <h1 id="logo">Qila Fateh</h1>
+          <p class="tagline" id="tagline">10 obstacle rounds. 3 chances. Your face. Your izzat.</p>
+        </div>
+        <nav class="menu">
+          <button class="btn btn-primary" id="b-play">▶ Play</button>
+          <button class="btn btn-gold daily-btn" id="b-daily"><span>📅 Daily Challenge</span><small id="daily-sub">Same layout for everyone today</small></button>
+          <div class="menu-row">
+            <button class="btn" id="b-players">👥 Players</button>
+            <button class="btn" id="b-scores">🏆 Scoreboard</button>
+          </div>
+          <div class="menu-row">
+            <button class="btn" id="b-howto">❓ How to Play</button>
+            <button class="btn" id="b-settings">⚙️ Settings</button>
+          </div>
+        </nav>
+        <div class="foot">
+          <button class="chip" id="b-sound">🔊 Sound: On</button>
+          <button class="chip" id="b-music">🎵 Music: On</button>
+          <button class="chip hidden" id="b-full">⛶ Full screen</button>
+          <span class="chip" id="net-chip">📱 Offline mode</span>
+          <span class="chip">🔒 Photos stay on this device</span>
+        </div>
+      </div>
+      <aside class="tboard hidden" id="tboard" aria-label="Top players">
+        <div class="tb-head"><b>🏆 Top players</b>
+          <div class="seg"><button class="on" data-tb="all">All-time</button><button data-tb="today">Today</button><button data-tb="daily">Daily</button></div>
+        </div>
+        <ol id="tb-list"><li class="tb-empty">Loading…</li></ol>
+        <button class="tb-more" id="tb-more">Full leaderboard →</button>
+      </aside>
+    </section>
+
+    <!-- ===== Players ===== -->
+    <section class="screen hidden" id="scr-players">
+      <div class="panel wide">
+        <h2 id="pl-title">Who's playing?</h2>
+        <p class="lead">Pick a player or create a new one with your own face. Friends can take turns on the same device.</p>
+        <div class="player-grid" id="player-grid"></div>
+        <div class="row-btns"><button class="btn btn-ghost" data-back="title">← Back</button></div>
+      </div>
+    </section>
+
+    <!-- ===== Player editor ===== -->
+    <section class="screen hidden" id="scr-edit">
+      <div class="panel wide editor">
+        <div class="ed-left">
+          <canvas id="ed-preview" width="360" height="430"></canvas>
+          <div class="ed-charname" id="ed-charname"></div>
+          <div class="ed-tag" id="ed-tag"></div>
+          <div class="ed-best" id="ed-best"></div>
+        </div>
+        <div class="ed-right">
+          <h2 id="ed-title">New player</h2>
+          <div class="name-row">
+            <label class="field"><span>Name</span><input id="ed-name" type="text" maxlength="14" placeholder="e.g. Vicky" autocomplete="nickname" spellcheck="false"></label>
+            <label class="field pin"><span>PIN <small id="pin-need">(4 digits)</small></span><input id="ed-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off"></label>
+          </div>
+          <p class="pin-note" id="pin-note">The PIN keeps your name yours on the online leaderboard. Only a coded version is saved.</p>
+          <div class="ed-label">Choose your character</div>
+          <div class="char-row" id="char-row"></div>
+          <div class="ed-label">Your face <small>(optional — drag to move, slider to zoom)</small></div>
+          <div class="face-box">
+            <canvas id="face-edit" width="300" height="300"></canvas>
+            <div class="face-tools">
+              <label class="btn btn-gold file-btn">📷 Take selfie<input type="file" id="face-cam" accept="image/*" capture="user"></label>
+              <label class="btn file-btn">🖼️ Upload photo<input type="file" id="face-file" accept="image/*"></label>
+              <label class="zoom">🔍<input type="range" id="face-zoom" min="1" max="4" step="0.01" value="1"></label>
+              <div class="tool-row">
+                <button class="btn small" id="face-rot">↻ Rotate</button>
+                <button class="btn small btn-ghost" id="face-del">✕ Remove photo</button>
+              </div>
+              <p class="err" id="ed-err" role="alert"></p>
+            </div>
+          </div>
+          <div class="row-btns">
+            <button class="btn btn-ghost" id="ed-cancel">Cancel</button>
+            <button class="btn" id="ed-save">💾 Save</button>
+            <button class="btn btn-primary" id="ed-play">Save &amp; Play ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Round intro ===== -->
+    <section class="screen hidden dim" id="scr-intro">
+      <div class="panel intro">
+        <div class="intro-top"><span class="round" id="in-round">Round 1 of 5</span><span class="chances" id="in-chances"></span></div>
+        <div class="track" id="in-track"></div>
+        <div class="intro-icon" id="in-icon">🪨</div>
+        <h2 id="in-name">Kachche Pathar</h2>
+        <p class="lead" id="in-sub"></p>
+        <ul class="howto-list" id="in-howto"></ul>
+        <p class="points" id="in-points"></p>
+        <p class="tip" id="in-tip"></p>
+        <div class="row-btns"><button class="btn btn-ghost" id="in-quit">Quit</button><button class="btn btn-primary" id="in-go">I'm ready! (Enter)</button></div>
+      </div>
+    </section>
+
+    <!-- ===== Round result ===== -->
+    <section class="screen hidden dim" id="scr-roundres">
+      <div class="panel intro">
+        <h2 id="rr-title">Round clear!</h2>
+        <div class="stars hidden" id="rr-stars" aria-label="Stars"><span>★</span><span>★</span><span>★</span></div>
+        <p class="rr-points" id="rr-points"></p>
+        <p class="quote" id="rr-quote"></p>
+        <p class="lead" id="rr-info"></p>
+        <div class="row-btns"><button class="btn btn-primary" id="rr-go">Continue (Enter)</button></div>
+      </div>
+    </section>
+
+    <!-- ===== Final ===== -->
+    <section class="screen hidden dim" id="scr-final">
+      <div class="panel wide final">
+        <div class="fin-left"><canvas id="fin-pic" width="360" height="420"></canvas></div>
+        <div class="fin-right">
+          <h2 id="fin-title">QILA FATEH!</h2>
+          <p class="quote" id="fin-quote"></p>
+          <div class="fin-score"><small>Total score</small><b id="fin-score">0</b></div>
+          <div class="fin-rounds" id="fin-rounds"></div>
+          <div class="fin-badges hidden" id="fin-badges"></div>
+          <p class="lead" id="fin-rank"></p>
+          <p class="online-line hidden" id="fin-online"></p>
+          <div class="row-btns">
+            <button class="btn btn-ghost" id="fin-menu">🏠 Menu</button>
+            <button class="btn" id="fin-card">📸 Photo card</button>
+            <button class="btn" id="fin-next">👥 Next player</button>
+            <button class="btn btn-primary" id="fin-again">🔁 Play again</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Scoreboard ===== -->
+    <section class="screen hidden" id="scr-scores">
+      <div class="panel wide">
+        <div class="sb-top">
+          <h2>🏆 Leaderboard</h2>
+          <div class="seg big" id="sb-tabs">
+            <button data-sb="all">🌍 All-time</button><button data-sb="today">☀️ Today</button><button data-sb="daily">📅 Daily</button><button data-sb="device">📱 Device</button>
+          </div>
+        </div>
+        <p class="lead" id="sb-info">Best score per player.</p>
+        <div class="table-wrap"><table class="board"><thead><tr><th>#</th><th>Player</th><th>Character</th><th class="r">Score</th><th>Rounds</th><th class="r">Time</th><th>Date</th></tr></thead><tbody id="sb-body"></tbody></table></div>
+        <div class="row-btns"><button class="btn btn-ghost" id="sb-clear">Clear device scores</button><button class="btn" id="sb-refresh">↻ Refresh</button><button class="btn btn-primary" data-back="title">← Back</button></div>
+      </div>
+    </section>
+
+    <!-- ===== How to play ===== -->
+    <section class="screen hidden" id="scr-howto">
+      <div class="panel wide">
+        <h2>❓ How to Play</h2>
+        <div class="howto">
+          <div>
+            <h3>The game</h3>
+            <ul class="howto-list">
+              <li>Get through <b>10 rounds</b> to reach the fort. You have <b>3 chances</b>.</li>
+              <li>Fail a round and you lose a chance and try that round again.</li>
+              <li>Lose all 3 and your run is over. Your score is what you collected.</li>
+              <li>Each character is better at different rounds: <b>Speed</b> (running, catching, maze), <b>Jump</b> (tyres, danda), <b>Luck</b> (hints for stones and doors, steadier bridge), <b>Aim</b> (final).</li>
+              <li>Add your face: take a selfie or upload a photo. It stays on this device.</li>
+              <li>Online leaderboard: only your <b>name, character and score</b> are saved. Your photo is never uploaded.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>The 10 rounds</h3>
+            <ol class="howto-list" id="howto-rounds"></ol>
+            <h3>Keys</h3>
+            <p class="small">Move: ← → / A D · Jump / Walk: ↑ / W / Space · Pick: ← ↑ → or tap · Colours: 1 2 3 4 · Throw: click / Space · Duck: C or Shift · Pause: Esc</p>
+          </div>
+        </div>
+        <div class="row-btns"><button class="btn btn-primary" data-back="title">← Back</button></div>
+      </div>
+    </section>
+
+    <!-- ===== Welcome (first launch) ===== -->
+    <section class="screen hidden" id="scr-welcome">
+      <div class="panel wide welcome">
+        <h2>Welcome to Qila Fateh! 🏰</h2>
+        <div class="steps">
+          <div class="step"><b>1</b><span class="ic">🤳</span><h3>Make your player</h3><p>Pick one of 5 characters and put your own face on it. The photo stays on this phone.</p></div>
+          <div class="step"><b>2</b><span class="ic">❤️❤️❤️</span><h3>10 rounds, 3 chances</h3><p>Fail a round and you lose a chance and try again. Each round has a clue — watch closely and earn up to 3 ⭐.</p></div>
+          <div class="step"><b>3</b><span class="ic">📅</span><h3>Daily challenge</h3><p>Everyone gets the same layout today. Your first daily run goes on the leaderboard.</p></div>
+        </div>
+        <div class="row-btns"><button class="btn btn-primary" id="wel-go" data-autofocus>Let's play! ▶</button></div>
+      </div>
+    </section>
+
+    <!-- ===== Settings ===== -->
+    <section class="screen hidden" id="scr-settings">
+      <div class="panel settings">
+        <h2>⚙️ Settings</h2>
+        <div class="set-list">
+          <button class="set" id="s-sound"><span>🔊 Sound effects</span><i class="tog"></i></button>
+          <button class="set" id="s-music"><span>🎵 Music</span><i class="tog"></i></button>
+          <button class="set" id="s-vibe"><span>📳 Vibration</span><i class="tog"></i></button>
+          <button class="set" id="s-calm"><span>🧘 Calm mode <small>less shaking and confetti</small></span><i class="tog"></i></button>
+        </div>
+        <div class="set-actions">
+          <button class="btn small" id="s-welcome">👋 Show the welcome guide</button>
+          <button class="btn small btn-ghost" id="s-clear">🧹 Clear device scores</button>
+          <button class="btn small btn-ghost danger-text" id="s-wipe">🗑 Delete all players &amp; photos</button>
+        </div>
+        <p class="small" id="s-info"></p>
+        <div class="row-btns"><button class="btn btn-primary" data-back="title">← Back</button></div>
+      </div>
+    </section>
+
+    <!-- ===== Pause ===== -->
+    <section class="screen hidden dim" id="scr-pause">
+      <div class="panel">
+        <h2>☕ Chai Break</h2>
+        <nav class="menu">
+          <button class="btn btn-primary" id="p-resume">▶ Resume</button>
+          <button class="btn" id="p-sound">🔊 Sound: On</button>
+          <button class="btn" id="p-music">🎵 Music: On</button>
+          <button class="btn" id="p-vibe">📳 Vibration: On</button>
+          <button class="btn btn-danger" id="p-quit">🚪 Quit run</button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- ===== Photo card ===== -->
+    <section class="screen hidden dim" id="scr-card">
+      <div class="panel card-panel">
+        <img id="card-img" alt="Your Qila Fateh photo card">
+        <p class="small">If the download doesn't start, long-press or right-click the picture and choose "Save image".</p>
+        <div class="row-btns"><button class="btn btn-ghost" id="card-close">Close</button><button class="btn hidden" id="card-share">📤 Share</button><a class="btn btn-primary" id="card-dl" download="Qila-Fateh.png">⬇ Download</a></div>
+      </div>
+    </section>
+  </div>
+  <div id="rotate"><div>📱↻<p>Turn your phone sideways to play</p></div></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/faceeditor.js"></script>
+<script src="js/stages.js"></script>
+<script src="js/stages2.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
